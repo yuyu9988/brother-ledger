@@ -24,6 +24,7 @@ import {
   Cloud,
 } from "lucide-react";
 import {
+  frequent,
   type Row,
   names,
   blank,
@@ -62,6 +63,7 @@ function App({ user, logout }: { user: string; logout: () => void }) {
     bal = all.at(-1)?.balance ?? 0,
     total = sums(tx),
     m = sums(tx.filter((r) => r.date.startsWith(clock.slice(0, 7))));
+  const common = draft?.k === 1 ? frequent(tx) : [];
   const filtered = tx.filter(
     (r) =>
       r.date.startsWith(month) &&
@@ -428,39 +430,63 @@ function App({ user, logout }: { user: string; logout: () => void }) {
                 });
               }
               return (
-                <div key={i} className="line">
-                  {r.k === 1 && (
+                <div key={i}>
+                  <div className="line">
+                    {r.k === 1 && (
+                      <label>
+                        商品名稱
+                        <input
+                          required
+                          maxLength={80}
+                          value={it.name}
+                          onChange={(e) => update({ name: e.target.value })}
+                        />
+                      </label>
+                    )}
                     <label>
-                      商品名稱
+                      金額（元）
                       <input
                         required
-                        maxLength={80}
-                        value={it.name}
-                        onChange={(e) => update({ name: e.target.value })}
+                        type="number"
+                        inputMode="numeric"
+                        min={r.k === 4 ? -999999999 : 1}
+                        max={999999999}
+                        value={r.k === 4 ? it.amount : it.amount || ""}
+                        onChange={(e) => update({ amount: +e.target.value })}
                       />
                     </label>
-                  )}
-                  <label>
-                    金額（元）
-                    <input
-                      required
-                      type="number"
-                      inputMode="numeric"
-                      min={r.k === 4 ? -999999999 : 1}
-                      max={999999999}
-                      value={r.k === 4 ? it.amount : it.amount || ""}
-                      onChange={(e) => update({ amount: +e.target.value })}
-                    />
-                  </label>
-                  {r.items.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        patch({ items: r.items.filter((a) => a !== it) })
-                      }
-                    >
-                      <X />
-                    </button>
+                    {r.items.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          patch({ items: r.items.filter((a) => a !== it) })
+                        }
+                      >
+                        <X />
+                      </button>
+                    )}
+                  </div>
+                  {r.k === 1 && (
+                    <div className="common">
+                      <small>常買</small>
+                      {common.map((name) => (
+                        <button
+                          type="button"
+                          key={name}
+                          aria-pressed={it.name === name}
+                          onClick={(e) => {
+                            update({ name });
+                            e.currentTarget.parentElement?.previousElementSibling
+                              ?.querySelector<HTMLInputElement>(
+                                "input[type=number]",
+                              )
+                              ?.focus();
+                          }}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               );

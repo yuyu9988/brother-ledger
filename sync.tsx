@@ -1,4 +1,4 @@
-import { isPlan, due, postOnce, expense } from "./monthly.ts";
+import { stateOf, isPlan, due, postOnce, expense } from "./monthly.ts";
 import { now } from "./model.ts";
 import { useEffect, useState } from "react";
 import { initializeApp } from "firebase/app";
@@ -340,7 +340,8 @@ export function useBook(user: string) {
           r.items[0].amount + " 元",
           r.monthly.start + " 起",
           r.monthly.day + " 日",
-          r.monthly.active ? "啟用" : "暫停",
+          stateOf(r.monthly, now()),
+          r.monthly.end ? "結束日 " + r.monthly.end : "",
         ].join(" ")
       : !r || r.deleted
         ? "已刪除"

@@ -393,3 +393,26 @@ button:disabled {
 .monthly .record {
   font-size: 15px;
 }
+.common {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 7px 0;
+  flex-wrap: wrap;
+}
+.common button {
+  font-size: 14px;
+  padding: 0 11px;
+  border-radius: 18px;
+  min-height: 38px;
+  background: var(--mint);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.common button[aria-pressed="true"] {
+  color: var(--card);
+  background: var(--green);
+}
+.monthly .record small {
+  display: block;
+}

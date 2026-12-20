@@ -1,18 +1,34 @@
 import { useState } from "react";
 import { CalendarDays, ChevronRight, X } from "lucide-react";
-import { due, isPlan, newPlan, type Plan, validSchedule } from "./monthly";
+import {
+  schedule,
+  stateOf,
+  enabled,
+  due,
+  isPlan,
+  newPlan,
+  type Plan,
+  validSchedule,
+} from "./monthly";
 import { money, now, type Row } from "./model";
 import type { useBook } from "./sync";
 export function MonthlyPanel({ book }: { book: ReturnType<typeof useBook> }) {
   const [draft, D] = useState<Plan | null>(null),
     [busy, B] = useState(false);
   const plans = book.rows.filter(isPlan);
-  const today = now(),
+  const today = now().slice(0, 10),
     r = draft,
     m = r?.monthly;
+  const mode =
+    m && !enabled(m)
+      ? "off"
+      : m?.skipThrough && m.skipThrough >= today
+        ? "pause"
+        : "on";
   const periods = r ? due(r, today, new Set(book.rows.map((t) => t.id))) : [];
   const total = plans.reduce(
-    (s, p) => s + (p.monthly.active ? p.items[0].amount : 0),
+    (s, p) =>
+      s + (stateOf(p.monthly, today) === "啟用" ? p.items[0].amount : 0),
     0,
   );
   async function save(row: Row) {
@@ -34,20 +50,39 @@ export function MonthlyPanel({ book }: { book: ReturnType<typeof useBook> }) {
         每月固定花費<button onClick={() => D(newPlan(today))}>＋ 新增</button>
       </h3>
       <p className="metric">
-        每月合計 <b>NT$ {money(total)}</b>
+        啟用中每月合計 <b>NT$ {money(total)}</b>
       </p>
       {plans
         .sort((a, b) => a.monthly.day - b.monthly.day)
         .map((p) => (
-          <button className="record" key={p.id} onClick={() => D(p)}>
+          <button
+            className="record"
+            key={p.id}
+            onClick={() =>
+              D({
+                ...p,
+                monthly: schedule(
+                  p.monthly,
+                  enabled(p.monthly),
+                  p.monthly.end,
+                  p.monthly.skipThrough,
+                ),
+              })
+            }
+          >
             <span>
               {p.items[0].name}
               <small>
-                {p.monthly.active ? "每月 " + p.monthly.day + " 日" : "已暫停"}{" "}
-                · {p.monthly.start} 起
+                {stateOf(p.monthly, today)} · 每月 {p.monthly.day} 日
+              </small>
+              <small>
+                {p.monthly.start} 起
+                {p.monthly.end ? " 至 " + p.monthly.end : ""}
               </small>
             </span>
-            <strong className={p.monthly.active ? "red" : ""}>
+            <strong
+              className={stateOf(p.monthly, today) === "啟用" ? "red" : ""}
+            >
               {money(p.items[0].amount)} 元
             </strong>
             <ChevronRight size={16} />
@@ -66,6 +101,10 @@ export function MonthlyPanel({ book }: { book: ReturnType<typeof useBook> }) {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (m.end && m.end < m.start + "-01")
+                return alert("結束日不能早於起始月份");
+              if (mode === "pause" && m.end && m.skipThrough! >= m.end)
+                return alert("暫停至必須早於入帳結束日，否則請選擇暫停");
               if (!validSchedule(m) || !r.items[0].name.trim())
                 return alert("請確認名稱、月份與日期");
               if (
@@ -150,27 +189,95 @@ export function MonthlyPanel({ book }: { book: ReturnType<typeof useBook> }) {
               />
             </label>
             <label>
-              自動入帳
-              <select
-                value={m.active ? "on" : "off"}
+              入帳結束日（選填）
+              <input
+                type="date"
+                min={m.start + "-01"}
+                max="2099-12-31"
+                value={m.end ?? ""}
                 onChange={(e) =>
                   D({
                     ...r,
-                    monthly: {
-                      ...m,
-                      active: e.target.value === "on",
-                      start:
-                        e.target.value === "on" && m.start < today.slice(0, 7)
-                          ? today.slice(0, 7)
-                          : m.start,
-                    },
+                    monthly: schedule(
+                      m,
+                      enabled(m),
+                      e.target.value,
+                      m.skipThrough,
+                    ),
+                  })
+                }
+              />
+            </label>
+            {m.end ? (
+              <button
+                type="button"
+                onClick={() =>
+                  D({
+                    ...r,
+                    monthly: schedule(m, enabled(m), "", m.skipThrough),
                   })
                 }
               >
+                清除結束日
+              </button>
+            ) : null}
+            <small>結束日當天仍可入帳，留空就持續記帳。</small>
+            <label>
+              自動入帳
+              <select
+                value={mode}
+                onChange={(e) => {
+                  const choice = e.target.value;
+                  const yesterday = new Date(
+                    Date.parse(today + "T00:00Z") - 86400000,
+                  )
+                    .toISOString()
+                    .slice(0, 10);
+                  const through =
+                    choice === "pause"
+                      ? today
+                      : choice === "on"
+                        ? yesterday
+                        : m.skipThrough;
+                  D({
+                    ...r,
+                    monthly: schedule(m, choice !== "off", m.end, through),
+                  });
+                }}
+              >
                 <option value="on">啟用</option>
-                <option value="off">暫停</option>
+                <option value="pause">暫停至指定日期</option>
+                <option value="off">暫停，手動恢復</option>
               </select>
             </label>
+            {mode === "pause" && (
+              <>
+                <label>
+                  暫停至
+                  <input
+                    type="date"
+                    min={today}
+                    max={m.end || "2099-12-31"}
+                    required
+                    value={m.skipThrough}
+                    onChange={(e) =>
+                      D({
+                        ...r,
+                        monthly: schedule(
+                          m,
+                          true,
+                          m.end,
+                          e.target.value || today,
+                        ),
+                      })
+                    }
+                  />
+                </label>
+                <small>
+                  包含暫停結束當天，之後從下一個入帳日自動恢復。暫停期間不補登。
+                </small>
+              </>
+            )}
             <small>
               {periods.length
                 ? "截至今天應補登 " +
@@ -179,7 +286,7 @@ export function MonthlyPanel({ book }: { book: ReturnType<typeof useBook> }) {
                   money(periods.length * r.items[0].amount) +
                   " 元。"
                 : "已入帳的明細不會隨設定變更。"}
-              {!m.active && " 恢復時預設從本月或原訂未來月份開始。"}
+              {mode === "off" && " 手動恢復後從當天起計算，不補登暫停期間。"}
             </small>
             <button className="primary" disabled={busy}>
               儲存固定花費

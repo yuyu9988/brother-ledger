@@ -29,6 +29,14 @@ try {
   assert.equal(await p.locator(".record").count(), 1);
   await click("設定");
   await p.locator(".monthly .record").click();
+  await p.getByLabel("入帳結束日").fill("2099-12-31");
+  await p.getByLabel("自動入帳").selectOption("pause");
+  await p.getByLabel("暫停至", { exact: true }).fill("2099-01-01");
+  await click("儲存固定花費");
+  await p.getByText(/暫停至 2099-01-01/).waitFor();
+  await p.locator(".monthly .record").click();
+  assert.equal(await p.getByLabel("入帳結束日").inputValue(), "2099-12-31");
+  await click("清除結束日");
   await p.getByLabel("自動入帳").selectOption("off");
   await click("儲存固定花費");
   await p.getByText(/已暫停/).waitFor();
@@ -49,7 +57,30 @@ try {
   await p.locator("dialog .primary").click();
   await p.reload();
   await p.getByText(/2026-02-27 · 哥哥給錢/).waitFor();
-  console.log("monthly and date UI OK");
+  await click("幫哥哥買東西");
+  await click("飲料");
+  await p.locator("dialog input[type=number]").fill("60");
+  await click("＋ 加一項商品");
+  await p.getByRole("button", { name: "便當", exact: true }).last().click();
+  await p.locator("dialog input[type=number]").last().fill("90");
+  assert.deepEqual(
+    await p
+      .getByLabel("商品名稱")
+      .evaluateAll((els) => els.map((e) => e.value)),
+    ["飲料", "便當"],
+  );
+  await p.locator("dialog .primary").click();
+  await p
+    .getByText("飲料、便當", { exact: true })
+    .first()
+    .waitFor({ timeout: 2000 })
+    .catch(async () => {
+      assert.match(
+        await p.locator(".record").first().innerText(),
+        /飲料、便當/,
+      );
+    });
+  console.log("monthly, dates and common items OK");
 } finally {
   await browser.close();
   await server.close();

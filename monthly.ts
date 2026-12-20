@@ -1,8 +1,56 @@
 import { blank, type Row, uid } from "./model.ts";
-export type Schedule = { start: string; day: number; active: boolean };
+export type Schedule = {
+  start: string;
+  day: number;
+  active: boolean;
+  end?: string;
+  skipThrough?: string;
+  scheduled?: boolean;
+};
 export type Plan = Row & { monthly: Schedule };
 export const isPlan = (row: Row): row is Plan =>
   !!row.monthly && row.deleted && row.k === 1;
+function validDay(day: string) {
+  return (
+    typeof day === "string" &&
+    /^20\d\d-(0[1-9]|1[012])-(0[1-9]|[12]\d|3[01])$/.test(day) &&
+    new Date(day + "T00:00:00Z").toISOString().slice(0, 10) === day
+  );
+}
+// Older clients only check active. Keep bounded schedules off on those versions.
+export const enabled = (m: Schedule) => m.active || m.scheduled === true;
+export function schedule(
+  m: Schedule,
+  on: boolean,
+  end = "",
+  skipThrough = "",
+): Schedule {
+  const bounded = !!(end || skipThrough);
+  return {
+    day: m.day,
+    start: m.start,
+    active: on && !bounded,
+    ...(bounded && on ? { scheduled: true } : {}),
+    ...(end ? { end } : {}),
+    ...(skipThrough ? { skipThrough } : {}),
+  };
+}
+export function stateOf(m: Schedule, now: string) {
+  const day = now.slice(0, 10);
+  if (m.end && day > m.end) return "已結束";
+  if (!enabled(m)) return "已暫停";
+  if (m.skipThrough && day <= m.skipThrough) return "暫停至 " + m.skipThrough;
+  if (m.start > day.slice(0, 7)) return "尚未開始";
+  return "啟用";
+}
+export function eligible(m: Schedule, day: string) {
+  return (
+    enabled(m) &&
+    day.slice(0, 7) >= m.start &&
+    (!m.end || day <= m.end) &&
+    (!m.skipThrough || day > m.skipThrough)
+  );
+}
 export const validSchedule = (m: Schedule) =>
   m &&
   typeof m.start === "string" &&
@@ -10,7 +58,10 @@ export const validSchedule = (m: Schedule) =>
   Number.isInteger(m.day) &&
   m.day >= 1 &&
   m.day <= 31 &&
-  typeof m.active === "boolean";
+  typeof m.active === "boolean" &&
+  (m.scheduled === undefined || typeof m.scheduled === "boolean") &&
+  (m.end === undefined || (validDay(m.end) && m.end >= m.start + "-01")) &&
+  (m.skipThrough === undefined || validDay(m.skipThrough));
 export function newPlan(today: string): Plan {
   return {
     ...blank(1),
@@ -30,14 +81,14 @@ function next(month: string) {
 export function due(plan: Plan, today: string, seen: Set<string>) {
   const m = plan.monthly;
   const result: { id: string; date: string }[] = [];
-  if (!validSchedule(m) || !m.active) return result;
+  if (!validSchedule(m) || !enabled(m)) return result;
   for (let month = m.start; month <= today.slice(0, 7); month = next(month)) {
     const last = new Date(
       Date.UTC(+month.slice(0, 4), +month.slice(5), 0),
     ).getUTCDate();
     const date = month + "-" + String(Math.min(m.day, last)).padStart(2, "0");
     const id = "monthly-" + plan.id + "-" + month;
-    if (date <= today.slice(0, 10) && !seen.has(id))
+    if (date <= today.slice(0, 10) && eligible(m, date) && !seen.has(id))
       result.push({ id, date: date + "T00:00" });
   }
   return result;
@@ -62,7 +113,7 @@ export async function postOnce(
     !current ||
     !isPlan(current) ||
     current.rev !== plan.rev ||
-    !current.monthly.active ||
+    !eligible(current.monthly, period.date.slice(0, 10)) ||
     (await read(period.id))
   )
     return false;

@@ -218,6 +218,11 @@ export function restore(raw: string, old: Row[]) {
               start: r.monthly.start,
               day: r.monthly.day,
               active: r.monthly.active,
+              ...(r.monthly.scheduled ? { scheduled: true } : {}),
+              ...(r.monthly.end ? { end: r.monthly.end } : {}),
+              ...(r.monthly.skipThrough
+                ? { skipThrough: r.monthly.skipThrough }
+                : {}),
             },
           }
         : {}),
@@ -250,4 +255,22 @@ export function restore(raw: string, old: Row[]) {
     photos: photos as Record<string, string>,
     skipped: rows.length - batch.length,
   };
+}
+
+export function frequent(rows: Row[]) {
+  const counts = new Map<string, number>();
+  for (const r of [...rows].reverse()) {
+    if (r.deleted || r.k !== 1 || r.id.startsWith("monthly-")) continue;
+    for (const item of r.items) {
+      const name = item.name.trim();
+      if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  const popular = [...counts]
+    .filter(([, count]) => count >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .map(([name]) => name);
+  return [
+    ...new Set(["飲料", ...popular, "早餐", "便當", "零食", "生活用品"]),
+  ].slice(0, 8);
 }

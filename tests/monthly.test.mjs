@@ -56,3 +56,48 @@ test("備份還原、設定不計入餘額及無效日期", () => {
   rows[0] = { ...p, monthly: { ...p.monthly, day: 32 } };
   assert.throws(() => restore(backup(), []));
 });
+import { schedule, stateOf } from "../monthly.ts";
+import { frequent } from "../model.ts";
+test("結束日含當天，暫停日至當日都不入帳，舊版不執行受限排程", async () => {
+  const plan = {
+    ...p,
+    monthly: schedule(p.monthly, true, "2024-04-30", "2024-02-29"),
+  };
+  assert.equal(plan.monthly.active, false);
+  assert.equal(stateOf(plan.monthly, "2024-02-29"), "暫停至 2024-02-29");
+  assert.equal(stateOf(plan.monthly, "2024-03-01"), "啟用");
+  assert.equal(stateOf(plan.monthly, "2024-05-01"), "已結束");
+  assert.deepEqual(
+    due(plan, "2025-01-01", new Set()).map((x) => x.date),
+    ["2024-03-31T00:00", "2024-04-30T00:00"],
+  );
+  assert.equal(
+    await postOnce(
+      plan,
+      dates[1],
+      async () => plan,
+      () => assert.fail(),
+    ),
+    false,
+  );
+  const backup = () => JSON.stringify({ version: 1, rows: [plan], photos: {} });
+  assert.deepEqual(restore(backup(), []).batch[0].monthly, plan.monthly);
+  plan.monthly.end = "2024-02-30";
+  assert.throws(() => restore(backup(), []));
+});
+test("常買保留飲料並排除刪除項目與固定費用", () => {
+  const buy = {
+    ...p,
+    id: "buy",
+    deleted: false,
+    items: [{ name: "紅茶", amount: 30 }],
+  };
+  const bill = expense(p, dates[0]);
+  assert.deepEqual(frequent([buy, buy, bill, bill, p, p]).slice(0, 2), [
+    "飲料",
+    "紅茶",
+  ]);
+  assert.ok(
+    !frequent([buy, { ...buy, deleted: true }, bill, bill]).includes("月租"),
+  );
+});
