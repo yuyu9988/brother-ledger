@@ -1,3 +1,4 @@
+import { UpdateButton, UpdateNotice } from "./updates";
 import { MonthlyPanel } from "./MonthlyPanel";
 import { Stats, Backup, Picture } from "./extras";
 import { Gate, useBook } from "./sync";
@@ -212,6 +213,7 @@ function App({ user, logout }: { user: string; logout: () => void }) {
           <Cloud size={16} /> {status}
         </small>
       </header>
+      <UpdateNotice />
       {warning}
       {page === 0 && (
         <>
@@ -341,6 +343,7 @@ function App({ user, logout }: { user: string; logout: () => void }) {
       {page === 3 && (
         <section>
           <h3>設定</h3>
+          <UpdateButton />
           {["income", "buy", "balance", "monthly"].map((action, i) => (
             <button
               key={action}
@@ -604,7 +607,3 @@ createRoot(document.getElementById("root")!).render(
     {(user, logout) => <App key={user} user={user} logout={logout} />}
   </Gate>,
 );
-if (import.meta.env.PROD && "serviceWorker" in navigator)
-  navigator.serviceWorker
-    .register("./sw.js")
-    .catch(() => alert("無法啟用離線開啟"));
