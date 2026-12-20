@@ -416,3 +416,19 @@ button:disabled {
 .monthly .record small {
   display: block;
 }
+.catchup {
+  background: var(--mint);
+  margin-top: 10px;
+  padding: 14px;
+}
+.catchup small {
+  margin: 6px 0;
+}
+.catchup p {
+  margin: 6px 0;
+}
+.catchup button {
+  background: var(--card);
+  border-radius: 12px;
+  width: 100%;
+}

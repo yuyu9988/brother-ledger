@@ -120,3 +120,33 @@ export async function postOnce(
   create(expense(current, period));
   return true;
 }
+
+// Explicit, one-time catch-up for a finished plan. Never change the schedule.
+export function backfill(plan: Plan, rows: Row[], today: string) {
+  const m = plan.monthly;
+  if (!m.end || m.end >= today.slice(0, 10) || !validSchedule(m)) return [];
+  const existing = new Map(rows.map((row) => [row.id, row]));
+  const periods = due(
+    { ...plan, monthly: schedule(m, true, m.end) },
+    m.end,
+    new Set(),
+  );
+  return periods
+    .filter((period) => {
+      const previous = existing.get(period.id);
+      if (previous && !previous.deleted) return false;
+      return !rows.some(
+        (row) =>
+          !row.deleted &&
+          row.k === 1 &&
+          row.date.slice(0, 7) === period.date.slice(0, 7) &&
+          row.items.some(
+            (i) =>
+              i.name.trim().toLowerCase() ===
+                plan.items[0].name.trim().toLowerCase() &&
+              i.amount === plan.items[0].amount,
+          ),
+      );
+    })
+    .map((period) => ({ ...period, previous: existing.get(period.id) }));
+}

@@ -101,3 +101,20 @@ test("常買保留飲料並排除刪除項目與固定費用", () => {
     !frequent([buy, { ...buy, deleted: true }, bill, bill]).includes("月租"),
   );
 });
+import { backfill } from "../monthly.ts";
+test("已結束手動暫停項目可一次補登且不重新啟用", () => {
+  const plan = {
+    ...p,
+    monthly: { start: "2024-08", day: 14, active: false, end: "2024-12-14" },
+  };
+  const fill = (rows) => backfill(plan, rows, "2025-01-20");
+  const periods = fill([plan]);
+  assert.deepEqual(
+    periods.map((p) => p.date.slice(0, 10)),
+    ["2024-08-14", "2024-09-14", "2024-10-14", "2024-11-14", "2024-12-14"],
+  );
+  const posted = periods.map(({ date, id }) => expense(plan, { date, id }));
+  assert.equal(fill(posted).length, 0);
+  assert.equal(fill([{ ...posted[0], id: "manual" }]).length, 4);
+  assert.equal(due(plan, "2026-01-01", new Set()).length, 0);
+});

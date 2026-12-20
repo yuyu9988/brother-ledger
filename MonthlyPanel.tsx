@@ -2,6 +2,8 @@ import { useState } from "react";
 import { CalendarDays, ChevronRight, X } from "lucide-react";
 import {
   schedule,
+  backfill,
+  expense,
   stateOf,
   enabled,
   due,
@@ -31,11 +33,13 @@ export function MonthlyPanel({ book }: { book: ReturnType<typeof useBook> }) {
       s + (stateOf(p.monthly, today) === "啟用" ? p.items[0].amount : 0),
     0,
   );
-  async function save(row: Row) {
+  const savedPlan = plans.find((p) => p.id === r?.id);
+  const missing = savedPlan ? backfill(savedPlan, book.rows, today) : [];
+  async function save(row: Row | Row[]) {
     if (busy) return;
     B(true);
     try {
-      await book.write([row]);
+      await book.write(Array.isArray(row) ? row : [row]);
       D(null);
     } catch (e) {
       alert(String(e));
@@ -130,6 +134,67 @@ export function MonthlyPanel({ book }: { book: ReturnType<typeof useBook> }) {
                 <X />
               </button>
             </h3>
+            {savedPlan &&
+              savedPlan.rev === r.rev &&
+              savedPlan.monthly.end &&
+              savedPlan.monthly.end < today && (
+                <section className="catchup">
+                  <b>已結束 · 依已儲存的設定核對</b>
+                  {missing.length ? (
+                    <>
+                      <p>
+                        {savedPlan.items[0].name} · 每筆{" "}
+                        {money(savedPlan.items[0].amount)} 元
+                      </p>
+                      <small>
+                        {missing.map((p) => p.date.slice(0, 10)).join("、")}
+                      </small>
+                      <small>
+                        包含暫停期間
+                        {missing.some((p) => p.previous)
+                          ? "及曾刪除的月份"
+                          : ""}
+                        。補登不會重新啟用排程。
+                      </small>
+                      <button
+                        disabled={
+                          busy || !["已同步", "測試帳號"].includes(book.status)
+                        }
+                        type="button"
+                        onClick={() => {
+                          if (
+                            confirm(
+                              "確認一次補登 " +
+                                savedPlan.items[0].name +
+                                " " +
+                                missing.length +
+                                " 筆，共 " +
+                                money(
+                                  missing.length * savedPlan.items[0].amount,
+                                ) +
+                                " 元？不會變更固定花費設定。",
+                            )
+                          )
+                            save(
+                              missing.map((period) => ({
+                                ...expense(savedPlan, {
+                                  id: period.id,
+                                  date: period.date,
+                                }),
+                                rev: period.previous?.rev ?? "",
+                              })),
+                            );
+                        }}
+                      >
+                        補登 {missing.length} 筆 ·{" "}
+                        {money(missing.length * savedPlan.items[0].amount)} 元
+                      </button>
+                    </>
+                  ) : (
+                    <small>有效期間內沒有缺少的月份。</small>
+                  )}
+                </section>
+              )}
             <label>
               項目名稱
               <input
