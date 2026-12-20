@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "photos": {},
+  "rows": [
+    {
+      "id": "69c02151-93ce-4b4d-8238-015c1e61a40a",
+      "k": 0,
+      "date": "2026-12-15T12:00",
+      "items": [{ "name": "", "amount": 5000 }],
+      "shop": "",
+      "url": "",
+      "note": "",
+      "method": "",
+      "ref": "",
+      "pic": "",
+      "rev": "",
+      "deleted": false
+    },
+    {
+      "id": "265063b1-3bee-495f-b401-7dc9154de3a9",
+      "k": 1,
+      "date": "2026-12-18T12:00",
+      "items": [{ "name": "衣服", "amount": 1800 }],
+      "shop": "",
+      "url": "",
+      "note": "",
+      "method": "",
+      "ref": "",
+      "pic": "",
+      "rev": "",
+      "deleted": false
+    },
+    {
+      "id": "8731f1c0-f5cd-40ec-8e66-f823de776a7c",
+      "k": 1,
+      "date": "2026-12-20T12:00",
+      "items": [{ "name": "生活用品", "amount": 850 }],
+      "shop": "",
+      "url": "",
+      "note": "",
+      "method": "",
+      "ref": "",
+      "pic": "",
+      "rev": "",
+      "deleted": false
+    }
+  ]
+}
