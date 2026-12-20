@@ -347,7 +347,7 @@ export function useBook(user: string) {
         : [
             title(r),
             delta(r) + " 元",
-            r.date,
+            r.date.slice(0, 10),
             r.shop,
             r.note,
             r.method,

@@ -1,6 +1,6 @@
 # 哥哥的代購帳本
 
-私人單人帳本，React、TypeScript、Vite、Firebase Email/Password、Cloud Firestore、IndexedDB。新台幣整數，交易時間固定為台北時間。免訂閱、無廣告。正式站必須登入指定帳號。雲端設定和部署須由帳號持有人完成。
+私人單人帳本，React、TypeScript、Vite、Firebase Email/Password、Cloud Firestore、IndexedDB。新台幣整數，交易只需選擇日期，預設為台北當日。明細及 CSV 僅顯示日期，完整備份保留時間供同日排序。免訂閱、無廣告。正式站必須登入指定帳號。雲端設定和部署須由帳號持有人完成。
 
 ## 在這台 Mac 試用
 

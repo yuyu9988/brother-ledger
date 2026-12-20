@@ -37,7 +37,19 @@ try {
   await p.locator(".monthly .record").waitFor({ state: "detached" });
   await click("首頁");
   await p.waitForSelector('h2:has-text("399")');
-  console.log("monthly UI OK");
+  await p.locator(".record").click();
+  const date = p.locator("dialog input[type=date]");
+  await date.fill("2026-02-28");
+  await p.locator("dialog .primary").click();
+  await p.getByText(/2026-02-28 · 代購/).waitFor();
+  assert.doesNotMatch(await p.locator(".record").innerText(), /\d\d:\d\d/);
+  await click("哥哥給錢");
+  await date.fill("2026-02-27");
+  await p.locator("dialog input[type=number]").fill("500");
+  await p.locator("dialog .primary").click();
+  await p.reload();
+  await p.getByText(/2026-02-27 · 哥哥給錢/).waitFor();
+  console.log("monthly and date UI OK");
 } finally {
   await browser.close();
   await server.close();

@@ -120,7 +120,7 @@ export function csv(rows: ReturnType<typeof ledger>) {
         "附件",
       ],
       ...rows.map((r) => [
-        r.date,
+        r.date.slice(0, 10),
         names[r.k],
         title(r),
         r.value,

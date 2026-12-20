@@ -177,7 +177,7 @@ function App({ user, logout }: { user: string; logout: () => void }) {
             <span>
               {title(r)} {r.pic && <Paperclip size={14} />}
               <small>
-                {r.date.replace("T", " ")} · {r.k === 1 ? "代購" : names[r.k]}
+                {r.date.slice(0, 10)} · {r.k === 1 ? "代購" : names[r.k]}
               </small>
             </span>
             <strong className={r.value > 0 ? "green" : "red"}>
@@ -475,12 +475,20 @@ function App({ user, logout }: { user: string; logout: () => void }) {
             )}
             {r.k !== 4 ? (
               <label>
-                日期與時間（台北）
+                日期
                 <input
                   required
-                  type="datetime-local"
-                  value={r.date}
-                  onChange={(e) => patch({ date: e.target.value })}
+                  type="date"
+                  max="9999-12-31"
+                  value={r.date.slice(0, 10)}
+                  onChange={(e) => {
+                    const day = e.target.value;
+                    const time =
+                      r.date.slice(10) ||
+                      rows.find((x) => x.id === r.id)?.date.slice(10) ||
+                      now().slice(10);
+                    patch({ date: day ? day + time : "" });
+                  }}
                 />
               </label>
             ) : (

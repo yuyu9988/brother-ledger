@@ -125,7 +125,7 @@ export function Stats({ rows }: { rows: Row[] }) {
                       r={2.5}
                     >
                       <title>
-                        {part[i].date}　{money(n)}
+                        {part[i].date.slice(0, 10)}　{money(n)}
                       </title>
                     </circle>
                   ))}
