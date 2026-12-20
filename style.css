@@ -376,3 +376,20 @@ button:disabled {
 .hero h2 {
   max-width: 72%;
 }
+.monthly > small,
+.monthly form small {
+  display: block;
+  line-height: 1.6;
+}
+.monthly .metric {
+  background: var(--mint);
+  padding: 14px;
+  border-radius: 14px;
+  color: var(--green);
+}
+.monthly h3 {
+  gap: 6px;
+}
+.monthly .record {
+  font-size: 15px;
+}

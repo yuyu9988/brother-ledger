@@ -1,3 +1,4 @@
+import { validSchedule, type Schedule } from "./monthly.ts";
 export const names = [
   "哥哥給錢",
   "幫哥哥買東西",
@@ -7,6 +8,7 @@ export const names = [
 ];
 export type Row = {
   id: string;
+  monthly?: Schedule;
   created?: number;
   k: number;
   date: string;
@@ -164,7 +166,10 @@ export function restore(raw: string, old: Row[]) {
   const seen = new Set(old.map((r) => r.id)),
     batch: Row[] = [];
   const valid = (id: string) =>
-    typeof id === "string" && /^[a-f0-9-]{36}$/.test(id);
+    typeof id === "string" &&
+    /^(?:[a-f0-9-]{36}|monthly-[a-f0-9-]{36}-20[0-9]{2}-(?:0[1-9]|1[012]))$/.test(
+      id,
+    );
   for (const r of rows as Row[]) {
     if (
       !r ||
@@ -194,10 +199,28 @@ export function restore(raw: string, old: Row[]) {
       )
     )
       fail();
+    if (
+      r.monthly !== undefined &&
+      (!validSchedule(r.monthly) ||
+        !r.deleted ||
+        r.k !== 1 ||
+        r.items.length !== 1 ||
+        r.id.startsWith("monthly-"))
+    )
+      fail();
     if (seen.has(r.id)) continue;
     seen.add(r.id);
     const { id, k, date, shop, note, url, method, pic, ref, deleted } = r;
     batch.push({
+      ...(r.monthly
+        ? {
+            monthly: {
+              start: r.monthly.start,
+              day: r.monthly.day,
+              active: r.monthly.active,
+            },
+          }
+        : {}),
       ...(Number.isSafeInteger(r.created) ? { created: r.created } : {}),
       id,
       k,

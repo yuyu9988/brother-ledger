@@ -87,3 +87,11 @@ git push -u origin main
 ```sh
 firebase emulators:exec --project demo-brother --only auth,firestore "node tests/rules.mjs"
 ```
+
+## 每月固定花費
+
+設定 → 每月固定花費 → 新增，可設定項目名稱、每月金額、入帳日與起始月份。也可以從正式站的 ?quick=monthly 開啟。啟用後依台北時間在到期日記一筆代購支出。遇到較短月份取月底。只記帳，不會付款。
+
+帳本開啟並連線、同步完成後會檢查缺少的月份，關閉期間由下次開啟補登。回溯起始月份會補登過去的支出，請先確認沒有手動記帳。每個設定各自計算，多次新增同名設定會分開入帳。修改或移除設定不會改動已入帳明細。暫停後恢復會預設從本月或原訂未來月份起算。已手動刪除的月份不會再補回。
+
+沿用原有 Firestore 規則。為相容舊版，設定以帶有 monthly 欄位的隱藏紀錄儲存，deleted 為 true，因此不會計入交易餘額。實際交易以設定編號與月份組合成唯一文件編號。Firestore 交易會再次確認設定版本與該月紀錄不存在才寫入。JSON 備份包含設定及每月明細，請使用新版匯入。執行 node tests/monthly-ui.mjs 可在隔離的 Chrome 測試帳號檢查操作。

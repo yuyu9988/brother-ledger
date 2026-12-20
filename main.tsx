@@ -1,3 +1,4 @@
+import { MonthlyPanel } from "./MonthlyPanel";
 import { Stats, Backup, Picture } from "./extras";
 import { Gate, useBook } from "./sync";
 import { useState as state, useEffect, useRef } from "react";
@@ -93,6 +94,7 @@ function App({ user, logout }: { user: string; logout: () => void }) {
     if (!ready || !quick) return;
     history.replaceState(null, "", location.pathname);
     if (quick === "income" || quick === "buy") open(quick === "income" ? 0 : 1);
+    if (quick === "monthly") P(3);
     Quick(null);
   }, [ready, quick]);
   async function save(r: Row) {
@@ -332,13 +334,14 @@ function App({ user, logout }: { user: string; logout: () => void }) {
         </>
       )}
       {page === 2 && <Stats rows={rows} />}
+      {page === 3 && <MonthlyPanel book={book} />}
       <div hidden={page !== 3}>
         <Backup book={book} />
       </div>
       {page === 3 && (
         <section>
           <h3>設定</h3>
-          {["income", "buy", "balance"].map((action, i) => (
+          {["income", "buy", "balance", "monthly"].map((action, i) => (
             <button
               key={action}
               onClick={async () => {
@@ -352,7 +355,8 @@ function App({ user, logout }: { user: string; logout: () => void }) {
                 }
               }}
             >
-              複製捷徑網址 · {names[i] && i < 2 ? names[i] : "查餘額"}
+              複製捷徑網址 ·{" "}
+              {names[i] && i < 2 ? names[i] : i === 3 ? "固定花費" : "查餘額"}
             </button>
           ))}
           <button onClick={logout}>登出</button>

@@ -1,3 +1,5 @@
+import { isPlan, due, postOnce, expense } from "./monthly.ts";
+import { now } from "./model.ts";
 import { useEffect, useState } from "react";
 import { initializeApp } from "firebase/app";
 import {
@@ -197,7 +199,18 @@ export function useBook(user: string) {
       statusSet(navigator.onLine ? "同步失敗" : "離線");
     }
     async function flush() {
-      if (!db || !col || running || closed) return;
+      if (running || closed) return;
+      if (!db || !col) {
+        await change((map) => {
+          const seen = new Set(map.keys());
+          for (const { row } of [...map.values()])
+            if (isPlan(row))
+              for (const period of due(row, now(), seen))
+                map.set(period.id, { row: expense(row, period) });
+        });
+        statusSet("測試帳號");
+        return;
+      }
       if (!navigator.onLine) {
         statusSet("離線");
         return;
@@ -210,6 +223,29 @@ export function useBook(user: string) {
             (e) => e.base !== undefined && e.remote === undefined,
           );
           if (!task) {
+            // Only process confirmed plans after pending edits and imported rows.
+            if (fresh && !failed && !all.some((e) => e.remote !== undefined)) {
+              const seen = new Set(all.map((e) => e.row.id));
+              for (const { row } of all) {
+                if (!isPlan(row)) continue;
+                for (const period of due(row, now(), seen)) {
+                  if (closed || !navigator.onLine) return;
+                  statusSet("同步中");
+                  const ref = doc(col, period.id);
+                  await runTransaction(db, (tx) =>
+                    postOnce(
+                      row,
+                      period,
+                      async (id) =>
+                        (await tx.get(doc(col, id))).data() as Row | undefined,
+                      (value) => {
+                        tx.set(ref, value);
+                      },
+                    ),
+                  );
+                }
+              }
+            }
             statusSet(
               failed
                 ? "同步失敗"
@@ -254,7 +290,7 @@ export function useBook(user: string) {
       }
     }
     change(() => {})
-      .then(() => (col ? flush() : statusSet("測試帳號")))
+      .then(flush)
       .catch(fail);
     const unsub =
       col &&
@@ -298,22 +334,30 @@ export function useBook(user: string) {
   }, [retry]);
   const conflict = entries.find((e) => e.remote !== undefined);
   const describe = (r?: Row | null) =>
-    !r || r.deleted
-      ? "已刪除"
-      : [
-          title(r),
-          delta(r) + " 元",
-          r.date,
-          r.shop,
-          r.note,
-          r.method,
-          r.url,
-          r.ref,
-          r.pic,
-        ].join(" ");
+    r && isPlan(r)
+      ? [
+          r.items[0].name,
+          r.items[0].amount + " 元",
+          r.monthly.start + " 起",
+          r.monthly.day + " 日",
+          r.monthly.active ? "啟用" : "暫停",
+        ].join(" ")
+      : !r || r.deleted
+        ? "已刪除"
+        : [
+            title(r),
+            delta(r) + " 元",
+            r.date,
+            r.shop,
+            r.note,
+            r.method,
+            r.url,
+            r.ref,
+            r.pic,
+          ].join(" ");
   const warning = conflict && (
     <section>
-      <h3>此筆交易有兩個版本</h3>
+      <h3>此筆資料有兩個版本</h3>
       <p>本機　{describe(conflict.row)}</p>
       <p>雲端　{describe(conflict.remote)}</p>
       <button onClick={() => write([conflict.row], true).catch(alert)}>
