@@ -263,14 +263,16 @@ export function frequent(rows: Row[]) {
     if (r.deleted || r.k !== 1 || r.id.startsWith("monthly-")) continue;
     for (const item of r.items) {
       const name = item.name.trim();
-      if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+      if (name && name !== "早餐")
+        counts.set(name, (counts.get(name) ?? 0) + 1);
     }
   }
   const popular = [...counts]
     .filter(([, count]) => count >= 2)
     .sort((a, b) => b[1] - a[1])
     .map(([name]) => name);
-  return [
-    ...new Set(["飲料", ...popular, "早餐", "便當", "零食", "生活用品"]),
-  ].slice(0, 8);
+  return [...new Set(["飲料", ...popular, "便當", "零食", "生活用品"])].slice(
+    0,
+    8,
+  );
 }

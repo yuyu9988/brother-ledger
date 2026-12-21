@@ -118,3 +118,10 @@ test("已結束手動暫停項目可一次補登且不重新啟用", () => {
   assert.equal(fill([{ ...posted[0], id: "manual" }]).length, 4);
   assert.equal(due(plan, "2026-01-01", new Set()).length, 0);
 });
+
+test("早餐不列入常買，保留歷史交易", () => {
+  const row = { ...p, deleted: false, items: [{ name: "早餐", amount: 60 }] };
+  assert.ok(!frequent([]).includes("早餐"));
+  assert.ok(!frequent([row, row]).includes("早餐"));
+  assert.equal(ledger([row])[0].balance, -60);
+});

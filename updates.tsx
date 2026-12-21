@@ -65,7 +65,7 @@ export function UpdateButton() {
   const [busy, set] = useState(false);
   return (
     <div>
-      <small>帳本版本 1.3.1</small>
+      <small>帳本版本 1.3.2</small>
       <button
         disabled={busy}
         onClick={async () => {
